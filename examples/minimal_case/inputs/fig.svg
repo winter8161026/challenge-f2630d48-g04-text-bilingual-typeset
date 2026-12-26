@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="220" viewBox="0 0 320 220">
+  <rect id="frame" x="0" y="0" width="320" height="220" fill="#ffffff"/>
+  <path id="axis" d="M30 190 L300 190 M30 30 L30 190" stroke="#000000" fill="none"/>
+  <circle id="data-point-1" cx="120" cy="120" r="6" fill="#1f77b4"/>
+  <circle id="data-point-2" cx="180" cy="90" r="6" fill="#1f77b4"/>
+  <text id="lbl-disease" x="40" y="40" font-size="14" text-anchor="start">Cacner</text>
+  <text id="lbl-dose" x="40" y="70" font-size="14" text-anchor="start">5 uL</text>
+  <text id="lbl-note" x="240" y="200" font-size="10" text-anchor="end">keep this unchanged</text>
+</svg>

@@ -1,0 +1,20 @@
+{
+  "note": "Trimmed excerpt of the ACTUAL output produced by running scripts/g04text.py on examples/minimal_case/case.json. Synthetic example only.",
+  "case_id": "G04-EXAMPLE-001",
+  "status": "complete",
+  "language": "bilingual",
+  "check_summary": {"total": 8, "pass": 8, "fail": 0, "warn": 0, "skipped": 0},
+  "label_checks": [
+    {"name": "text_exact", "status": "pass", "detail": "edit 0: rendered '癌症Cancer' vs expected '癌症 Cancer'"},
+    {"name": "text_exact", "status": "pass", "detail": "edit 1: rendered '5 微升5 µL' vs expected '5 微升 5 µL'"},
+    {"name": "language_version", "status": "pass", "detail": "edit 0: bilingual lines present (zh + en)"},
+    {"name": "language_version", "status": "pass", "detail": "edit 1: bilingual lines present (zh + en)"},
+    {"name": "layout_overflow", "status": "pass", "detail": "0 text elements extend beyond the canvas/viewBox"},
+    {"name": "layout_overlap", "status": "pass", "detail": "0 overlapping text pairs detected"},
+    {"name": "font_floor", "status": "pass", "detail": "0 text elements below the 6px readability floor"},
+    {"name": "non_target_unchanged", "status": "pass", "detail": "graphics fingerprint identical"}
+  ],
+  "figures": [
+    {"path": "inputs/fig.svg", "output": "fig.corrected.svg", "format": "svg", "status": "complete"}
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "case_id": "G04-EXAMPLE-001",
+  "language": "bilingual",
+  "figures": [
+    {"path": "inputs/fig.svg", "format": "svg", "role": "target"}
+  ],
+  "edits": [
+    {
+      "target": "lbl-disease",
+      "text": {"zh": "癌症", "en": "Cancer"},
+      "notes": "spelling correction (Cacner -> Cancer)"
+    },
+    {
+      "target": "lbl-dose",
+      "text": {"zh": "5 微升", "en": "5 \u00b5L"},
+      "notes": "unit symbol correction (uL -> \u00b5L)"
+    }
+  ],
+  "fonts": {"family": "sans-serif", "min_size": 6},
+  "output_contract": {"required": ["case_id", "status", "figures", "label_checks"]}
+}

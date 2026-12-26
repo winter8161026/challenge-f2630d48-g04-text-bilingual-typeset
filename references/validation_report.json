@@ -1,0 +1,29 @@
+{
+  "engine": "g04text",
+  "version": "1.0.1",
+  "kind": "local-synthetic-selftest",
+  "not_official_score": true,
+  "run_at": "2026-12-20",
+  "python": "3.12.14",
+  "summary": {
+    "passed": 7,
+    "failed": 0,
+    "total": 7
+  },
+  "cases": [
+    {"name": "typo_and_symbol", "status": "pass", "what": "spelling fix + µL unit symbol, non-target fingerprint unchanged"},
+    {"name": "bilingual_two_lines", "status": "pass", "what": "zh/en two-line bilingual label"},
+    {"name": "long_label_wraps", "status": "pass", "what": "over-width label wrapped without truncation"},
+    {"name": "missing_wording_honest", "status": "pass", "what": "missing language wording reported as fail, not invented"},
+    {"name": "contract_alignment", "status": "pass", "what": "required contract fields present; unknown field marked null"},
+    {"name": "raster_fallback_not_complete", "status": "pass", "what": "raster-only input: status=partial, fallback_raster, warnings/uncertainty; no fake complete and no updated image"},
+    {"name": "empty_case_not_complete", "status": "pass", "what": "no discoverable figure: status=partial with warning; no fake complete"}
+  ],
+  "limits": [
+    "All cases are synthetic local fixtures, not the platform's hidden cases.",
+    "Text width is a conservative character-class estimate without a font rasteriser.",
+    "Raster (PNG/JPG) inputs are handled as a documented fallback, not deterministically; raster-only runs return status=partial and no updated image.",
+    "Raster fallback status gate added in 1.0.1; earlier 1.0.0 could report complete on a zero-check raster-only run.",
+    "Empty/no-discoverable-figure status gate added in 1.0.1; no zero-check complete is emitted."
+  ]
+}
