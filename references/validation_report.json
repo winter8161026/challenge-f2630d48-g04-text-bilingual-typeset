@@ -1,29 +1,67 @@
 {
-  "engine": "g04text",
-  "version": "1.0.1",
+  "engine": "g04text + figfix",
+  "version": "1.1.0",
   "kind": "local-synthetic-selftest",
   "not_official_score": true,
-  "run_at": "2026-12-20",
+  "run_at": "2026-12-26",
   "python": "3.12.14",
-  "summary": {
-    "passed": 7,
-    "failed": 0,
-    "total": 7
+  "environment": {
+    "pillow": "12.3.0",
+    "numpy": "2.5.3",
+    "tesseract": "optional; not required by the deterministic test suite"
   },
-  "cases": [
-    {"name": "typo_and_symbol", "status": "pass", "what": "spelling fix + µL unit symbol, non-target fingerprint unchanged"},
-    {"name": "bilingual_two_lines", "status": "pass", "what": "zh/en two-line bilingual label"},
+  "summary": {
+    "passed": 22,
+    "failed": 0,
+    "total": 22,
+    "svg_passed": 7,
+    "svg_total": 7,
+    "raster_passed": 15,
+    "raster_total": 15
+  },
+  "svg_cases": [
+    {"name": "typo_and_symbol", "status": "pass", "what": "spelling fix + µL unit symbol; non-target fingerprint unchanged"},
+    {"name": "bilingual_two_lines", "status": "pass", "what": "Chinese/English two-line bilingual SVG label"},
     {"name": "long_label_wraps", "status": "pass", "what": "over-width label wrapped without truncation"},
     {"name": "missing_wording_honest", "status": "pass", "what": "missing language wording reported as fail, not invented"},
-    {"name": "contract_alignment", "status": "pass", "what": "required contract fields present; unknown field marked null"},
-    {"name": "raster_fallback_not_complete", "status": "pass", "what": "raster-only input: status=partial, fallback_raster, warnings/uncertainty; no fake complete and no updated image"},
-    {"name": "empty_case_not_complete", "status": "pass", "what": "no discoverable figure: status=partial with warning; no fake complete"}
+    {"name": "contract_alignment", "status": "pass", "what": "required fields present; unknown field null and reported"},
+    {"name": "raster_fallback_not_complete", "status": "pass", "what": "raster input sent to the wrong SVG-only entry remains partial with no fake image"},
+    {"name": "empty_case_not_complete", "status": "pass", "what": "no discoverable figure gives partial, not zero-check complete"}
   ],
+  "raster_cases": [
+    {"name": "english_typo_and_lookalike_protection", "status": "pass"},
+    {"name": "confirmed_glossary_en_to_zh", "status": "pass"},
+    {"name": "bilingual_two_line_labels", "status": "pass"},
+    {"name": "greek_superscript_and_units", "status": "pass"},
+    {"name": "balanced_long_title_and_annotation_deletion", "status": "pass"},
+    {"name": "chinese_long_title", "status": "pass"},
+    {"name": "reverse_zh_to_en", "status": "pass"},
+    {"name": "font_coverage_and_italic", "status": "pass"},
+    {"name": "ocr_cache_bbox_resolution", "status": "pass"},
+    {"name": "pixel_tamper_rejected", "status": "pass"},
+    {"name": "overflow_rejected", "status": "pass"},
+    {"name": "language_lock_rejected", "status": "pass"},
+    {"name": "prompt_exact_mapping", "status": "pass"},
+    {"name": "scan_without_tesseract_actionable", "status": "pass"},
+    {"name": "package_hygiene", "status": "pass", "what": "text-only UTF-8 package, limits, credentials, frontmatter and required root files"}
+  ],
+  "minimal_svg_example": {
+    "case_id": "G04-EXAMPLE-001",
+    "status": "complete",
+    "checks_passed": 8,
+    "checks_total": 8,
+    "output": "fig.corrected.svg"
+  },
+  "official_history": [
+    {"attempt": 172232, "version": "1.0.1", "score": 95},
+    {"attempt": 182258, "version": "1.0.1 + GitHub link", "score": 93}
+  ],
+  "reference_score_not_claimed": "The public reference directory is associated in the supplied summary with attempt 173166 = 100; that is not a score for this combined package.",
   "limits": [
-    "All cases are synthetic local fixtures, not the platform's hidden cases.",
-    "Text width is a conservative character-class estimate without a font rasteriser.",
-    "Raster (PNG/JPG) inputs are handled as a documented fallback, not deterministically; raster-only runs return status=partial and no updated image.",
-    "Raster fallback status gate added in 1.0.1; earlier 1.0.0 could report complete on a zero-check raster-only run.",
-    "Empty/no-discoverable-figure status gate added in 1.0.1; no zero-check complete is emitted."
+    "All validation cases are synthetic local fixtures, not hidden platform cases.",
+    "SVG text width and overlap checks remain estimates without a font rasteriser.",
+    "Raster background reconstruction is intended for flat/simple-gradient regions; complex textures and crossing graphics need localized repair and visual review.",
+    "No online image-generation provider was exercised in this revision.",
+    "No official score is claimed for v1.1.0."
   ]
 }

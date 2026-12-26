@@ -1,74 +1,51 @@
-# SUBMISSION
+# SUBMISSION — g04text 1.1.0
 
-本提交面向 Playground 题目 `challenge-f2630d48`（科研绘图 G04｜文字修正与中英双语排版）。
+本提交面向 Playground `challenge-f2630d48`（科研绘图 G04｜文字修正与中英双语排版）。
 
 ## 好任务
 
-**面向哪类任务。** 科研图片的文字标签常有三类问题：①拼写错误、科学符号遗漏、
-单位写法不规范（如 `Cacner`、`uL` 应为 `µL`）；②短标签需替换为案例给定的准确长标签；
-③需要产出中文 / 英文 / 中英双语版本。本题要求把「核对文字与符号、安排换行与字号、
-调整文字位置」整理成 AI 可遵循的步骤，使修改后的文字准确、完整、易读，同时保留
-原有图形和逻辑关系。
+本 Skill 处理既有科研图稿的标签级修订：定点拼写/缩写错误、希腊字母/上下标/单位不规范、短标签替换为给定长标签，以及按已确认词表制作中文、英文或中英双语版本。典型输入为 SVG 或 PNG/JPG 原图、`case.json`、`task.md`、准确替换文字、字体规则、目标语言和 `output_contract`；位图案例还可能提供 `capability_scope.json`、`font_rules.json` 与 `terms.json`。
 
-**典型输入。** 原图（可编辑 SVG，或栅格图 PNG/JPG）、目标标签及其位置/对应对象说明、
-准确的替换文字或已确认的中英对照表、字体要求、目标语言版本、`output_contract`。
+期望产出是实际更新的图、逐标签核对结果，以及根层含 `case_id` 和全部合同字段的 `result.json`。明确不自行决定术语翻译，不删科学限定语，不因中文指令把英文图稿翻译成中文，不重画曲线、配色、箭头或指示关系。
 
-**期望产出。** 更新后的图（仅要求语言版本）、逐标签核对结果、满足 `output_contract`
-的 `result.json`。
-
-**明确不处理。** 不自行翻译科学术语；不为了缩短而删科学限定语；不因提示词语言
-擅自改动要求保持的语言版本；不改绘曲线、色阶、图例、箭头等图形；不做 SVG→
-高保真 PDF/位图的确定性导出（如需且环境有渲染器则另行处理并如实说明）。
-
-**为什么值得做。** 文字精度是本题可客观核验的核心，而生图模型恰好在此处最不可靠
-（拼写、符号、单位常被写错）；用确定性矢量编辑处理文字、用「去除文字后的图形指纹」
-证明非目标不变，能把「改对没有」变成可复核的判定，而不是「看起来像」的主观感受。
+这一任务需要可执行流程，因为生图模型容易写错文字、符号和语言版本，整图重绘还会改变非目标结构；仅给排版建议无法保证交付。把权威文字、语言锁、局部定位、真实字体排字和非目标不变性变成机器核验，可以直接约束最终图稿。
 
 ## 好作品
 
-**整体分工。** 入口 `SKILL.md` 定义工作流与铁律；`scripts/g04text.py` 与
-`scripts/g04text/` 是确定性执行引擎；`references/` 说明契约与规则；
-`examples/` 提供合成最小示例；`scripts/selftest.py` 做本地自测。
+v1.1.0 保留原有 SVG 引擎，并整合公开 `scientific-figure-text-surgeon` 的位图工作流，形成按输入类型选择的双引擎结构。公开来源和整合文件见 `SOURCE_NOTICE.md`，参考作品的分数不记为本作品成绩。
 
-**主要步骤（SVG 确定性路径）。**
+### SVG 路径
 
-1. **读题**：解析 `/input/case.json`（字段名容错），得到 case_id、语言版本、图列表、
-   编辑列表（定位方式 + 准确文字/对照表）、字体要求与 `output_contract`。
-2. **先取证**：对「去除全部文字后的图形」做 SHA-256 指纹，作为非目标不变的基线。
-3. **精确替换**：按 locator 定位目标 `<text>`，只改该元素——替换文字（含 µ、×、Δ、°、
-   上下标数字等 Unicode 符号）；bilingual 写两行 `<text>`+`<tspan>`。
-4. **保守排版**：长标签超画布宽时先缩字号（下限 6px）、必要时换行；只动文字元素的
-   `x/y/font-size/text-anchor`，不动图形。
-5. **逐项核对**：`text_exact`（渲染文字逐字等于给定文字）、`language_version`、
-   `layout_overflow`、`layout_overlap`、`font_floor`、`non_target_unchanged`
-   （图形指纹前后一致）。
-6. **写结果**：输出 `*.corrected.svg`、`result.json`（`case_id` + `output_contract`
-   全字段，缺项标 `null` 不编造）、`change_log.json`、`verification.json`、`report.md`。
+`python scripts/g04text.py correct /input/case.json --work /app/work --out /app/output`
 
-**栅格降级路径。** PNG/JPG 无法确定性编辑：按 `SKILL.md` 用生图模型重绘文字区域，
-并**强制**逐字核对（拼写/符号/单位/语言版本/无遮挡），结果标注 `fallback_raster`
-并写入 `uncertainty`，不冒充确定性成功。
+脚本按元素 id、原文字或序号定位 `<text>`，精确替换 Unicode 文本；bilingual 写两行 `<text>/<tspan>`；长标签保守换行或调整字号；输出 `*.corrected.svg`、`change_log.json`、`verification.json`、`report.md` 和合同对齐的 `result.json`。`text_exact`、`language_version`、溢出、重叠、字号逐项核对，非目标图形通过去文字后的 SHA-256 前后一致验证。
 
-**如何调用并复用。** `python scripts/g04text.py correct /input/case.json --work
-/app/work --out /app/output`；新案例只需换 `case.json` 与图文件，脚本对字段名和
-locator 形式做容错发现，不改动科学措辞。
+### 位图路径
+
+`scripts/figfix.py` 提供 `doctor/inspect/scan/apply/audit/prompt`：
+
+1. **输入与语言锁**：读完整题面、合同、字体规则和词表，确定 `en|zh|bilingual`，只使用确认文字。
+2. **定位与台账**：OCR 只给 `Lxxx/Wxxx` 框；也可用视觉/手动紧框。每条 edit 记录旧串、新串、动作、字体、字号、允许排版区、保护项和未翻译项。
+3. **确定性修补**：`apply` 在允许区重建局部背景，以真实 Latin/CJK/符号字体渲染，执行平衡折行与字号搜索，仅写回局部像素。
+4. **独立审计**：`audit` 比较原图和候选图，核对实际行文本、语言、框、溢出、删除、候选哈希及框外像素；通过才写 `all_verified:true`，否则返回 2 并保留 `needs_review`。
+5. **复杂局部**：照片、纹理、曲线穿字或复杂公式可使用 `prompt` 生成严格局部编辑指令；模型结果仍需放大逐字回读，未实测指标写 `null`，不能照抄确定性审计结果。
+
+位图交付 `figure.png`、`labels_check.json` 和 `result.json`；具体路径服从合同。详细字段见 `references/raster_schema_and_limits.md`，生成式边界见 `references/generative_playbook.md`。
 
 ## 好效果
 
-**验证过什么。** 用合成样例跑了 `scripts/selftest.py`，7/7 通过：拼写与科学符号替换
-（`uL→µL`）、双语两行、长标签换行、缺失语言措辞如实 fail、`output_contract` 字段对齐
-（缺项标 null 不编造）、栅格-only 输入如实 `partial`（不谎报 complete）、无图可处理时如实 `partial`。最小示例 `examples/minimal_case/` 端到端运行
-`status=complete`，8/8 核对通过，非目标图形指纹不变。
+本地实际执行了两套合成测试：
 
-**方法。** 合成 SVG 由脚本内嵌构造，逐项断言输出 SVG 的文字内容、核对状态与指纹；
-`non_target_unchanged` 用去除文字后的图形哈希比对，不依赖视觉目测。
+- SVG `scripts/selftest.py` **7/7**：错字和 µL、双语两行、长标签、缺失语言措辞、合同字段、栅格误跑及空案例的诚实状态。
+- 位图 `scripts/raster_selftest.py` **15/15**：英文错字与相似词保护、确认词表转中文、双语两行、希腊字母/上下标/单位、中英文长标题、注释删除、中文转英文、字体覆盖、OCR 缓存框、像素篡改/溢出/语言锁负向拦截、提示词及包卫生。
+- 最小 SVG 示例重新运行：`status=complete`，**8/8** 核对通过，输出 `fig.corrected.svg`。
 
-**仍会失败或有限制。** ①文字宽度是无字体光栅化下的保守估计，真实字体下可能更窄，
-因此「无重叠」判定偏保守、非像素级精确；②栅格图路径依赖生图模型，精度不如确定性
-SVG；栅格-only 输入不会被确定性脚本改写——脚本返回整体 `status=partial`、`figures[].status=fallback_raster`，并写入 warnings/uncertainty，不生成更新后的图片，必须按 SKILL.md 完成生图模型路径并重新核对；③未取得平台隐藏案例与白板，无法声称对隐藏案例的表现，也不声称官方分数。
-以上均已写入 `NOTICE.md` 与 `references/validation_and_limits.md`。
+位图自测实际生成并修改合成 PNG，验证允许框外像素零改动；负向测试确认框外篡改、无法放下的长文本和语言冲突会被拦截。测试环境为 Python 3.12.14、Pillow 12.3.0、NumPy 2.5.3。
+
+本作品自己的官方历史为 attempt **172232 = 95**、**182258 = 93**。v1.1.0 尚未获得官方分数，上述本地计数不是平台成绩。参考公开目录的 100 分记录仅说明设计来源，不能转移给本包。
+
+限制：SVG 排版仍是估计；位图背景重建主要适合纯色/简单渐变，复杂纹理、交叉图形、旋转文字和复杂公式可能失败；运行时字体决定部分符号可用性；本轮未调用在线生图模型，也未在隐藏案例上实测。
 
 ## 文件类型与凭证
 
-提交包只含文本类文件（.md/.txt/.json/.yaml/.toml/.csv/.tex/.py/.sh/.js/.html/.css/.svg/LICENSE），
-无二进制文档；任何文件均不写入账号、密码、令牌或 API Key。
+提交包仅含 UTF-8 文本，无 PNG/PDF 等二进制或预生成答案；自测现场生成合成图并清理。包内不含账号、密码、令牌或 API Key。`GITHUB_URL.txt` 指向本作品公开仓库。

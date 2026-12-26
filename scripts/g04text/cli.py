@@ -10,9 +10,10 @@ The pipeline is deterministic and honest:
      long labels, verify, and write the updated SVG;
   3. write result.json (case_id + contract fields), change_log.jsonl,
      verification.json and a human-readable report.
-Raster-only figures are recorded with a clear "fallback" status: they cannot be
-edited deterministically without a rasteriser/OCR, so the agent must apply the
-image-model path documented in SKILL.md and re-verify by hand.
+Raster-only figures sent to this SVG entry are recorded with a clear "fallback"
+status. Use the companion ``scripts/figfix.py`` raster workflow (inspect/scan/
+apply/audit) to produce and verify an actual image; complex regions may additionally
+use the localized image-model path documented in SKILL.md.
 """
 from __future__ import annotations
 
@@ -84,7 +85,7 @@ def correct_case(case_path: str, work_dir: str, out_dir: str) -> Dict[str, Any]:
         else:
             status = "fallback_raster"
             figure_statuses.append({"path": fig.path, "status": status,
-                                    "detail": "raster input requires the image-model path in SKILL.md"})
+                                    "detail": "raster input requires scripts/figfix.py inspect/scan/apply/audit; this SVG entry does not edit pixels"})
             outputs["figures"].append({"path": fig.path, "status": status})
 
     # Write per-case evidence.
@@ -131,9 +132,10 @@ def correct_case(case_path: str, work_dir: str, out_dir: str) -> Dict[str, Any]:
             if st == "fallback_raster":
                 raster_paths.append(path)
                 msg = (
-                    "raster figure %s is not edited by the deterministic engine; "
-                    "no updated image was produced. Follow the image-model fallback "
-                    "in SKILL.md and re-verify the generated text before delivery." % path
+                    "raster figure %s was sent to the SVG-only entry; "
+                    "no updated image was produced. Run scripts/figfix.py "
+                    "inspect/scan/apply/audit as documented in SKILL.md and "
+                    "verify text, language, layout and non-target pixels." % path
                 )
                 if msg not in warnings_now:
                     warnings_now.append(msg)
@@ -151,10 +153,10 @@ def correct_case(case_path: str, work_dir: str, out_dir: str) -> Dict[str, Any]:
                     warnings_now.append(msg)
         if raster_paths:
             note = (
-                "Raster inputs were NOT deterministically edited and no updated image was "
-                "produced for them; overall status is partial. Complete the raster "
-                "image-model fallback in SKILL.md and re-verify (text, language, layout, "
-                "non-target regions) before claiming completion."
+                "Raster inputs were sent to the SVG-only entry and no updated image was "
+                "produced for them; overall status is partial. Run the figfix raster "
+                "workflow in SKILL.md and re-verify text, language, layout and non-target "
+                "pixels before claiming completion."
             )
             if note not in uncertainty_now:
                 uncertainty_now.append(note)

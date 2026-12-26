@@ -1,52 +1,70 @@
 # g04text — 科研图片文字修正与中英双语排版 Skill
 
-面向 Playground 题目 `challenge-f2630d48`（科研绘图 G04｜文字修正与中英双语排版）
-的**可复用 Skill**。它指导 Agent 对科研图片中的文字标签做三件事：
+面向 Playground `challenge-f2630d48` 的可复用 Skill。按案例给定的准确文字或中英对照表修正
+拼写、希腊字母、上下标与单位，制作中文、英文或双语版本，同时保持非目标图形和指示关系不变。
 
-1. **修正**：拼写错误、遗漏的科学符号、不规范的单位写法；
-2. **替换**：把短标签换成案例给定的准确长标签；
-3. **双语排版**：按给定的中英对照表产出中文 / 英文 / 双语版本，安排换行、字号、位置与间距。
+## 双引擎结构
 
-同时保证除目标文字标签外的图形、颜色和指示关系完全不变。
+| 输入 | 入口 | 实际交付与验证 |
+|---|---|---|
+| 可编辑 SVG | `scripts/g04text.py correct` | 修改目标 `<text>`，输出 `*.corrected.svg`；核对文字、语言、溢出、重叠、字号，并比较去文字后的图形 SHA-256 |
+| PNG/JPG（常见 `original.png`） | `scripts/figfix.py inspect/scan/apply/audit` | 真实字体排字与局部像素修补，输出 `figure.png`、`labels_check.json`、`result.json`；核验逐标签文本、语言、框、溢出和框外零像素改动 |
 
-## 入口
+权威文字只来自题面和术语表，OCR 仅用于定位。复杂纹理、曲线穿字或复杂公式可使用严格受限的局部
+生成式路径，但未实测的指标必须留空或标为未验证。
 
-- `SKILL.md`：Agent 主入口（含合法 `name`/`description` YAML frontmatter），
-  定义标准工作流、铁律、栅格降级路径与核对清单。
-- `SUBMISSION.md`：提交说明（好任务 / 好作品 / 好效果三段）。
-- `scripts/g04text.py`：确定性执行入口。
-- `references/`：输入输出契约、文字修正规则、排版规则、验证与限制、故障排查。
-- `examples/`：人工合成最小示例（明确标注非正式案例）。
+## 入口与资源
+
+- `SKILL.md`：Agent 执行规程、路径选择、编辑台账、审计与最终闸门。
+- `scripts/g04text.py` + `scripts/g04text/`：纯标准库 SVG 引擎。
+- `scripts/figfix.py`：Pillow + NumPy 位图引擎；Tesseract 可选，仅用于定位。
+- `references/`：输入输出合同、SVG 规则、位图字段与限制、生成式局部编辑手册。
+- `examples/`：明确标注为合成的 SVG 最小示例。
+- `SOURCE_NOTICE.md`：公开参考实现及本包整合范围。
 
 ## 快速开始
+
+SVG：
 
 ```bash
 python scripts/g04text.py correct /input/case.json --work /app/work --out /app/output
 ```
 
-本地自测（纯标准库，无需安装依赖）：
+位图：
 
 ```bash
-python scripts/selftest.py
+export SK=/skills/weekly-skill
+python3 "$SK/scripts/figfix.py" doctor
+python3 "$SK/scripts/figfix.py" inspect --input-dir /input --work /app/work
+# 读题面/规则/词表并建立 /app/work/plan.json；需要时先 scan 定位
+python3 "$SK/scripts/figfix.py" apply --plan /app/work/plan.json \
+  --original /input/original.png --work /app/work --out /app/output/figure.png
+python3 "$SK/scripts/figfix.py" audit --plan /app/work/plan.json \
+  --original /input/original.png --candidate /app/output/figure.png \
+  --work /app/work --output-dir /app/output --case /input/case.json
 ```
 
-## 设计要点
+实际文件名与 `result.json` 字段服从运行时 `output_contract`，不要照抄示例而覆盖合同。
 
-- **确定性优先**：可编辑 SVG 走确定性文字替换（精确、可复核），不依赖生图模型
-  ——因为生图模型会破坏精确拼写与符号。
-- **只改文字**：所有路径、形状、颜色、渐变、图例、箭头不被触碰；「非目标不变」
-  由去除文字后的图形 SHA-256 前后一致证明。
-- **诚实降级**：栅格图（PNG/JPG）无法确定性编辑，走 SKILL.md 的生图模型路径并
-  强制逐字核对，结果如实标注 `fallback_raster`。
-- **纯标准库**：仅 `xml.etree`、`hashlib`、`json`、`re` 等，Python ≥ 3.8。
+## 本地自测
+
+```bash
+python scripts/selftest.py          # SVG：7 项，纯标准库
+python scripts/raster_selftest.py   # 位图：15 项，需 Pillow + NumPy
+```
+
+当前版本两项套件均通过（7/7、15/15）。测试现场生成合成图并清理，不向提交包加入二进制文件；
+这些结果不是平台隐藏案例或官方分数。
 
 ## 限制
 
-- 不自行翻译科学术语；只接受案例给定的准确文字 / 对照表。
-- 文字宽度为无字体光栅化下的保守估计（见 `references/typesetting_rules.md`）。
-- 本地自测 7/7 为合成样例，**不是**平台隐藏案例，也不是官方评分。
-- 栅格-only 输入不会被确定性脚本改写：结果会如实为 `status=partial` / `figures[].status=fallback_raster`，并写 warnings/uncertainty；不生成更新图，需按 SKILL.md 的生图模型路径完成。
+- 不自行决定科学术语翻译，不删科学限定词，不改变要求的语言版本。
+- SVG 的文字宽度与重叠检测仍是保守估计；位图路径使用真实字体，但受运行时字体可用性影响。
+- 位图确定性背景重建适合纯色或简单渐变；照片、强纹理、复杂交叉线和旋转文字需要局部修补与视觉复核。
+- 复杂分式、矩阵和扫描畸变不保证可由线性 Unicode 字形准确恢复。
+- 官方历史分数只用于说明基线：attempt 172232 = 95，attempt 182258 = 93；v1.1.0 的官方分数以平台新回执为准。
 
-## 许可
+## 许可与来源
 
-见 `LICENSE`。
+本包原有 `g04text` 代码按 `LICENSE` 提供；整合的公开参考文件及其来源见 `SOURCE_NOTICE.md`，不将
+参考作品的官方成绩记为本作品成绩。

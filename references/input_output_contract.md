@@ -1,8 +1,11 @@
 # 输入输出契约（input/output contract）
 
-本文件描述 `g04text` 脚本对运行期输入 `/input/case.json` 与输出
-`/app/output/result.json` 的处理约定。平台隐藏案例的字段名可能与下列示例有出入，
-脚本做了容错发现（discovery），但**科学内容以案例原文为准，脚本绝不补造**。
+本包有两条确定性路径，先按实际图稿类型选择：
+
+- **SVG**：`g04text.py correct /input/case.json --work /app/work --out /app/output`，合同发现规则见下文。
+- **PNG/JPG**：`figfix.py inspect/scan/apply/audit`，使用 `/app/work/plan.json` 中的逐标签 `bbox/scan_id`、权威 `new_text` 和 `target_language`；输出 `figure.png`、`labels_check.json`、`result.json`。完整字段见 `raster_schema_and_limits.md`。
+
+两条路径都以运行时 `case.json`、`task.md` 和 `output_contract` 为准，不自行补造科学内容。位图常见输入还包括 `original.png`、`font_rules.json`、`capability_scope.json`、可选 `terms.json`；`inspect` 负责盘点，但 Agent 必须亲自读题面和词表。
 
 ## 输入 `/input/case.json`
 
@@ -85,6 +88,8 @@
 
 ## 输出文件清单
 
+### SVG 路径
+
 | 文件 | 说明 |
 |---|---|
 | `*.corrected.svg` | 每张 SVG 输入图一份，仅文字被修改 |
@@ -92,3 +97,16 @@
 | `change_log.json` | 每条编辑的前后文字、语言、定位、行数 |
 | `verification.json` | 逐图核对明细与 `warnings` |
 | `report.md` | 人读摘要（case/language/status/figures/warnings） |
+
+### 位图路径
+
+| 文件 | 说明 |
+|---|---|
+| `figure.png`（或合同指定路径） | 保持原画布的局部修改位图 |
+| `labels_check.json` | 每条 edit 的权威文本、实际渲染行、字体文件、字号、各类框、语言、溢出、像素审计与 `verified` |
+| `result.json` | `case_id`、合同根层字段、`status`、`all_verified`、`edit_method`、`pixel_invariance`、警告与限制 |
+| `/app/work/render_record.json` | 本次真实渲染记录与候选哈希，供 audit 防止替换候选 |
+
+位图 `audit` 只有实际验证全部通过才返回 0 并写 `all_verified:true`；失败返回 2、状态
+`needs_review`，仍保留真实报告。`pixel_audit.changed_pixels_outside_allowed` 必须为 0 才能声明
+非目标区域逐像素不变。生成式局部路径无法实测的指标写 `null`，不得复用确定性路径的数值。

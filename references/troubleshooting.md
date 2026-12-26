@@ -35,13 +35,18 @@ Agent 在运行脚本后，按 `result.json` 的 `status` 与 `label_checks` 判
 - 某标签被缩到 6px 以下：优先换行，其次保留字号并在 `uncertainty` 标注
   「该标签在可读下限下仍无法完整放置」。
 
-## 栅格图
+## 位图路径
 
-- 脚本对 PNG/JPG 只记 `fallback_raster`，不生成更新图：按 SKILL.md「栅格降级
-  路径」用生图模型处理并逐字核对，不要装作确定性成功。
+- `g04text.py correct` 是 SVG 入口；对 PNG/JPG 只记 `fallback_raster`，不生成更新图。此时改用
+  `scripts/figfix.py` 的 `inspect → scan(可选) → apply → audit`，不要将此 partial 当完成。
+- `figfix.py apply` 返回 2：读每条 `issue`。常见原因是定位框含图形、允许区太小、缺字体/字形或最低
+  字号下仍溢出；调整紧框、真实空白 `draw_box`、合理行数或字体后重跑，不删词。
+- `figfix.py audit` 返回 2：检查候选是否被替换、实际文本/语言是否一致、删除是否残笔、允许框外是否
+  有像素变化。保留 `needs_review`，不得手改 `verified` 或像素计数。
+- 文字压在照片、复杂纹理或交叉曲线上时，不强行纯色覆盖；按 `generative_playbook.md` 做局部修补并回读。
 
 ## 通用
 
-- 运行脚本必须 `python scripts/g04text.py ...`，不要用 PowerShell 直接执行 `.py`。
+- 运行 SVG 入口用 `python scripts/g04text.py ...`，位图入口用 `python scripts/figfix.py ...`，不要用 PowerShell 直接执行 `.py`。
 - 设置 `PYTHONIOENCODING=utf-8` 以正确处理中文输出。
 - 提交包内不要混入 `__pycache__`/`.pyc`（运行测试时设 `PYTHONDONTWRITEBYTECODE=1`）。
